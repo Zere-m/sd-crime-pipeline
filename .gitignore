@@ -1,0 +1,10 @@
+#credentials
+.env
+
+#cache files
+__pycache__/
+*.pyc
+
+#virtual environments
+venv/
+env/
