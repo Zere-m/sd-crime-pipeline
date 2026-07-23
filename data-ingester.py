@@ -2,6 +2,8 @@ import pandas as pd
 
 import numpy as np
 
+import os
+
 from sqlalchemy import create_engine
 import getpass
 
@@ -56,10 +58,19 @@ merged_calls_df['FULL_ADDRESS'] = merged_calls_df['FULL_ADDRESS'].str.replace(r'
 merged_calls_df.columns = merged_calls_df.columns.str.lower()
 
 
-mac_username = getpass.getuser()
+db_user = os.getenv("DB_USER") or getpass.getuser()
+print("Username: ", db_user)
 
-db_url = f"postgresql://{mac_username}@localhost:5432/sd_crime_db"
+if db_user == 'root':
+    db_user = 'zeremukanova'
+
+
+#db_url = f"postgresql://{db_user}@localhost:5432/sd_crime_db"
+
+db_url = f"postgresql://{db_user}@host.docker.internal:5432/sd_crime_db"
 engine = create_engine(db_url)
+
+print("Username: ", db_user)
 
 print ("Connecting to db...")
 
