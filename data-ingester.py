@@ -7,6 +7,10 @@ import os
 from sqlalchemy import create_engine
 import getpass
 
+from location_script import fetch_coordinate, fetch_location
+
+import json
+
 # 2026 CALL_TYPE not all filled out yet 
 #calls_url = "https://seshat.datasd.org/police_calls_for_service/pd_calls_for_service_2026_datasd.csv"
 calls_url = "https://seshat.datasd.org/police_calls_for_service/pd_calls_for_service_2025_datasd.csv"
@@ -51,12 +55,50 @@ merged_calls_df['FULL_ADDRESS'] = (
     merged_calls_df['ADDRESS_DIR_PRIMARY'].fillna('') + " " +
     merged_calls_df['ADDRESS_ROAD_PRIMARY'].fillna('') + " " +
     merged_calls_df['ADDRESS_SFX_PRIMARY'].fillna('')
-)
+).str.replace(r'\s+', ' ', regex=True).str.strip() + ", San Diego, CA"
 
 merged_calls_df['FULL_ADDRESS'] = merged_calls_df['FULL_ADDRESS'].str.replace(r'\s+', ' ', regex=True).str.strip()
+merged_calls_df["FULL_ADDRESS"] = merged_calls_df['FULL_ADDRESS'].astype(str)
+
+CACHE_FILE = "address_cache.json"
+
+if os.path.exists(CACHE_FILE):
+    with open(CACHE_FILE, "r") as f:
+        address_cache = json.load(f)
+else:
+    address_cache = {}
+
+unique_addresses = merged_calls_df['FULL_ADDRESS'].dropna().unique()
+print(f"Geocoding {len(unique_addresses)} unique addresses")
+
+for i, address in enumerate(unique_addresses): 
+    if len(address.strip())<5:
+        continue
+    if address in address_cache:
+        continue
+
+    lat, lon = fetch_coordinate(address)
+    address_cache[address] = [lat, lon]
+
+    if i % 50 == 0:
+        with open(CACHE_FILE, "w") as f: 
+            json.dump(address_cache, f)
+        print(f"Progress saved: {i}/{len(unique_addresses)} processed.")
+
+with open(CACHE_FILE, "w") as f:
+        json.dump(address_cache, f)
+
+print("All addresses processed!")
+
+
+
+
+# Map the dictionary to addresses
+merged_calls_df['LATITUDE'] = merged_calls_df['FULL_ADDRESS'].map(lambda x: address_cache.get(x, (None, None))[0])
+merged_calls_df['LONGITUDE'] = merged_calls_df['FULL_ADDRESS'].map(lambda x: address_cache.get(x, (None, None))[1])
+
 
 merged_calls_df.columns = merged_calls_df.columns.str.lower()
-
 
 db_user = os.getenv("DB_USER") or getpass.getuser()
 print("Username: ", db_user)

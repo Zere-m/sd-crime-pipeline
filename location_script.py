@@ -29,6 +29,7 @@ def fetch_coordinate(location: str) -> tuple:
             Text=location
         )
         lat, lon = response['Results'][0]['Place']['Geometry']['Point'][0], response['Results'][0]['Place']['Geometry']['Point'][1]
+        logger.info(f'Translated address {location} to coordinates {lat} and {lon}')
         return round(lat, 2), round(lon, 2)
     except Exception:
         logger.warning(f'Error ! Unable to find coordinate for Location = {location}')
@@ -58,7 +59,6 @@ def fetch_location(latitude: float, longitude: float) -> str:
         print("Error Message:", e.response['Error']['Message'])
         return ''
 
-print(fetch_coordinate('Fort William, Kolkata, India'))
-print(fetch_location(22.5481974, 88.3340079))
+
     
     
